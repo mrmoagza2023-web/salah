@@ -6,7 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: for f in SalahTracker*.zip; do unzip -q "$f"; done
+      - run: for f in SalahTracker*.zip; do unzip -oq "$f"; done
+      - run: rm -f SalahTracker/app/src/main/res/raw/README.txt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
