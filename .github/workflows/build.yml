@@ -8,6 +8,53 @@ jobs:
       - uses: actions/checkout@v4
       - run: for f in SalahTracker*.zip; do unzip -oq "$f"; done
       - run: rm -f SalahTracker/app/src/main/res/raw/README.txt
+      - name: Add icon
+        run: |
+          cd SalahTracker/app/src/main
+          mkdir -p res/drawable res/mipmap-anydpi-v26
+          cat > res/drawable/ic_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#0E3B31" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#154A3E" android:pathData="M54,54m-40,0a40,40 0 1,0 80,0a40,40 0 1,0 -80,0"/>
+          </vector>
+          EOF
+          cat > res/drawable/ic_fg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#E9D79C" android:pathData="M60,17A12,12 0 1,0 60,41A15,15 0 0,1 60,17Z"/>
+              <path android:fillColor="#111111" android:pathData="M32,54L62,48L62,84L32,86Z"/>
+              <path android:fillColor="#2B2B2B" android:pathData="M62,48L77,54L77,83L62,84Z"/>
+              <path android:fillColor="#C9A24A" android:pathData="M32,60L62,54L62,59L32,65Z"/>
+              <path android:fillColor="#A8832C" android:pathData="M62,54L77,60L77,65L62,59Z"/>
+              <path android:fillColor="#C9A24A" android:pathData="M44,72L52,71L52,84L44,85Z"/>
+          </vector>
+          EOF
+          cat > res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_bg"/>
+              <foreground android:drawable="@drawable/ic_fg"/>
+          </adaptive-icon>
+          EOF
+          grep -q 'android:icon' AndroidManifest.xml || sed -i '0,/<application/s//<application android:icon="@mipmap\/ic_launcher" android:roundIcon="@mipmap\/ic_launcher"/' AndroidManifest.xml
+      - name: Custom icon
+        run: |
+          f=$(ls icon.png icon.jpg icon.jpeg icon.webp 2>/dev/null | head -1)
+          if [ -n "$f" ]; then
+            src="$GITHUB_WORKSPACE/$f"
+            cd SalahTracker/app/src/main
+            bg=$(convert "$src" -background "#0E3B31" -alpha remove -alpha off -depth 8 -format "%[hex:p{2,2}]" info: | cut -c1-6)
+            mkdir -p res/drawable-nodpi
+            convert "$src" -background none -resize 316x316 -gravity center -extent 432x432 PNG32:res/drawable-nodpi/ic_fg.png
+            rm -f res/drawable/ic_fg.xml
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#%s" android:pathData="M0,0h108v108h-108z"/></vector>\n' "$bg" > res/drawable/ic_bg.xml
+            echo "custom icon applied: $f bg=#$bg"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
